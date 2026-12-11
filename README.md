@@ -72,11 +72,12 @@ The session is kept in `~/.config/gac-connect/session.json`.
 
 ### GacClient
 
-`GacClient(region, http, store=None, *, material=None, limiter=None, timezone=None)`
+`GacClient(region, http, store=None, *, material=None, limiter=None, timezone=None, app_version=None)`
 
 - `region`: ISO country code (see [Regions](#regions)).
 - `http`: an `aiohttp.ClientSession`.
 - `timezone`: IANA zone for charge windows; defaults to the region's zone.
+- `app_version`: client version to advertise in requests; defaults to `const.APP_VERSION` (see [Client version](#client-version)).
 
 All methods are coroutines unless noted. `vin` is the vehicle's VIN.
 
@@ -261,6 +262,20 @@ calling code and time zone.
 - Countries that span several time zones (for example AU, BR, MX, RU) use one
   default zone; pass `timezone=` for the car's own.
 
+## Client version
+
+Requests advertise a client version in the unsigned `fnc-fnc-os-version-type` header.
+GAC's SMS verification endpoint gates on this value and refuses older versions with
+result code `1004002015` (`Verification code sending failed. Please try again later. (1001)`)
+even after the slide puzzle succeeds.
+
+If GAC raises its minimum version before a new library release:
+
+- pass `GacClient(..., app_version="...")`, or
+- run `gac login --mobile ... --app-version ...`
+
+using the version shown in the official app or app store listing.
+
 ## Request limits
 
 All clients in a process share one limiter (`DEFAULT_LIMITER`):
@@ -293,6 +308,10 @@ Thanks to their authors for showing what a good community integration looks like
 
 ## Changes
 
+- **0.5.1** — bump the default advertised client version (`APP_VERSION`) to `2.0.35` so
+  SMS sign-in codes are accepted again (GAC refuses older versions with `1004002015`),
+  allow overriding it via `GacClient(..., app_version=...)` and `gac login --app-version`,
+  and log refused SMS send codes at debug level.
 - **0.5.0** — `gac_connect.puzzle`, the sign-in puzzle page and session shared by the CLI
   and Home Assistant. Charging: one-time windows in the app's format (an open window
   starts at the next minute), `restart_charging` and `restart_needed`, more charging
